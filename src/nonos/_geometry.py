@@ -15,7 +15,11 @@ from typing import Generic, Literal, TypeVar, assert_never, cast, final, overloa
 import numpy as np
 from numpy import float32 as f32, float64 as f64
 
-from nonos._integrity_checks import collect_dtype_exceptions, compile_exceptions
+from nonos._integrity_checks import (
+    MaybeExceptions,
+    collect_dtype_exceptions,
+    compile_exceptions,
+)
 from nonos._types import D, F, FArray, FArray1D, FArray2D, StrDict
 
 if sys.version_info >= (3, 13):
@@ -267,33 +271,25 @@ class Coordinates(Generic[F]):
     x3: FArray1D[F]
 
     def __post_init__(self) -> None:
+        ndims_exceptions: list[Exception] = []
         for attr in ("x1", "x2", "x3"):
             arr = getattr(self, attr)
             if len(arr) == 1:
                 object.__setattr__(self, attr, np.repeat(arr, 2))
-
-        x1 = self.x1
-        x2 = self.x2
-        x3 = self.x3
-        excs = [
-            (
-                "multiple issues with input dtypes",
-                collect_dtype_exceptions(x1.dtype, x2.dtype, x3.dtype),
-            )
-        ]
-        if x1.ndim != 1 or x2.ndim != 1 or x3.ndim != 1:
-            excs.append(
-                (
-                    "unused",
-                    [
-                        TypeError(
-                            "Expected input arrays to all be 1D. "
-                            f"Got {x1.ndim=}, {x2.ndim=}, {x3.ndim=}"
-                        )
-                    ],
+            arr = getattr(self, attr)
+            if arr.ndim != 1:
+                ndims_exceptions.append(
+                    TypeError(f"Got {attr}.ndim={arr.ndim}, expected a 1D array")
                 )
-            )
-        if exc := compile_exceptions("multiple issues with input arrays", *excs):
+
+        if exc := compile_exceptions(
+            "multiple issues with input arrays",
+            collect_dtype_exceptions(self.x1.dtype, self.x2.dtype, self.x3.dtype),
+            MaybeExceptions(
+                "multiple issues with input ndims",
+                exceptions=ndims_exceptions,
+            ),
+        ):
             raise exc
 
     def __eq__(self, other: object) -> bool:

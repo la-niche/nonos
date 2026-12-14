@@ -284,24 +284,18 @@ class Field(Generic[F]):
         object.__setattr__(self, "data", self.data.view())
         self.data.flags.writeable = False
 
-        if excs := compile_exceptions(
+        if exc := compile_exceptions(
             "multiple issues with inputs",
-            (
-                "multiple issues with input shapes",
-                collect_shape_exceptions(
-                    self.shape,
-                    self.coordinates.shape,
-                ),
+            collect_shape_exceptions(
+                self.shape,
+                self.coordinates.shape,
             ),
-            (
-                "multiple issues with input dtypes",
-                collect_dtype_exceptions(
-                    self.data.dtype,
-                    self.coordinates.dtype,
-                ),
+            collect_dtype_exceptions(
+                self.data.dtype,
+                self.coordinates.dtype,
             ),
         ):
-            raise excs
+            raise exc
 
     @property
     def geometry(self) -> Geometry:  # pragma: no cover

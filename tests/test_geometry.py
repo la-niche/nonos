@@ -121,12 +121,19 @@ def test_coordinates_mismatch_dtypes(dt, ctx):
     ),
 )
 def test_coordinates_invalid_ndim(x1, x2, x3):
+    match x1.ndim, x2.ndim, x3.ndim:
+        case 2, 1, 1:
+            n = 1
+        case 1, 2, 1:
+            n = 2
+        case 1, 1, 2:
+            n = 3
+        case _ as _unreachable:
+            raise AssertionError
+
     with pytest.raises(
         TypeError,
-        match=(
-            "^Expected input arrays to all be 1D. "
-            f"Got {x1.ndim=}, {x2.ndim=}, {x3.ndim=}$"
-        ),
+        match=f"Got x{n}.ndim=2, expected a 1D array",
     ):
         Coordinates(geometry=Geometry.CARTESIAN, x1=x1, x2=x2, x3=x3)
 
