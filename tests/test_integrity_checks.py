@@ -9,6 +9,7 @@ from pytest import RaisesExc, RaisesGroup
 
 from nonos._geometry import Coordinates
 from nonos._integrity_checks import (
+    MaybeExceptions,
     check_field_operands,
     collect_dtype_exceptions,
     collect_shape_exceptions,
@@ -38,7 +39,7 @@ def test_collect_shape_exceptions(off_by):
     correct_coordinates_shape = tuple(s + 1 for s in arr_shape)
 
     # sanity check before we move to the actual test
-    assert not collect_shape_exceptions(arr_shape, correct_coordinates_shape)
+    assert not collect_shape_exceptions(arr_shape, correct_coordinates_shape).exceptions
 
     coordinates_shape = tuple(
         corr + off
@@ -51,8 +52,8 @@ def test_collect_shape_exceptions(off_by):
 
     res = collect_shape_exceptions(arr_shape, coordinates_shape)
 
-    assert len(res) == sum(off_by)
-    for exc in res:
+    assert len(res.exceptions) == sum(off_by)
+    for exc in res.exceptions:
         with pytest.raises(TypeError, match=r"^shape mismatch along axis"):
             raise exc
 
@@ -72,7 +73,7 @@ def test_collect_dtype_exceptions(a, b, neq_attributes):
         dt1, dt2 = [np.dtype(x) for x in op((a, b))]
         res = collect_dtype_exceptions(dt1, dt2)
 
-        for exc, attr in zip(res, neq_attributes, strict=True):
+        for exc, attr in zip(res.exceptions, neq_attributes, strict=True):
             at1 = getattr(dt1, attr)
             at2 = getattr(dt2, attr)
             with pytest.raises(
@@ -163,15 +164,27 @@ def test_check_field_operands(stub_coordinates, subtests):
     "groups, ctx",
     [
         pytest.param((), None, id="no-exc"),
-        pytest.param((("g1", []),), None, id="single-empty-groups"),
-        pytest.param((("g1", []), ("g2", [])), None, id="two-empty-groups"),
         pytest.param(
-            (("g1", [TypeError("t1")]),),
+            (MaybeExceptions("g1", exceptions=[]),), None, id="single-empty-groups"
+        ),
+        pytest.param(
+            (
+                MaybeExceptions("g1", exceptions=[]),
+                MaybeExceptions("g2", exceptions=[]),
+            ),
+            None,
+            id="two-empty-groups",
+        ),
+        pytest.param(
+            (MaybeExceptions("g1", exceptions=[TypeError("t1")]),),
             RaisesExc(TypeError, match="t1"),
             id="single-exc",
         ),
         pytest.param(
-            (("g1", [TypeError("t1"), RuntimeError("r1")]), ("g2", [ValueError("v2")])),
+            (
+                MaybeExceptions("g1", exceptions=[TypeError("t1"), RuntimeError("r1")]),
+                MaybeExceptions("g2", exceptions=[ValueError("v2")]),
+            ),
             RaisesGroup(
                 RaisesGroup(
                     RaisesExc(TypeError, match="t1"),
@@ -192,5 +205,6 @@ def test_compile_exceptions(groups, ctx):
         assert res is None
         return
 
+    assert res is not None
     with ctx:
         raise res
