@@ -10,7 +10,7 @@ __all__ = [
 import sys
 from dataclasses import dataclass
 from enum import Enum, StrEnum, auto
-from typing import Generic, Literal, TypeVar, assert_never, cast, final, overload
+from typing import Generic, Literal, TypeVar, assert_never, final, overload
 
 import numpy as np
 from numpy import float32 as f32, float64 as f64
@@ -375,7 +375,7 @@ class Coordinates(Generic[F]):
         if isinstance(axis, str):
             axis = Axis.from_label(axis)
         arr = self.get_axis_array(axis)
-        return cast(FArray1D[F], 0.5 * (arr[1:] + arr[:-1]))
+        return 0.5 * (arr[1:] + arr[:-1])
 
     def is_uniformly_spaced(self, axis: Axis) -> bool:
         base = self.get_axis_array(axis)
