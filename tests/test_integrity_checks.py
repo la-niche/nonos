@@ -98,8 +98,8 @@ def test_check_field_operands(stub_coordinates, subtests):
     data1 = np.arange(24, dtype="f8").reshape(2, 3, 4)
     data2 = np.ones_like(data1)
     c = stub_coordinates
-    f1 = Field(name=uuid4(), data=data1, coordinates=c)
-    f2 = Field(name=uuid4(), data=data2, coordinates=c)
+    f1 = Field(name=str(uuid4()), data=data1, coordinates=c)
+    f2 = Field(name=str(uuid4()), data=data2, coordinates=c)
 
     # first check that basic inputs are compatible
     assert check_field_operands(f1, f2) is None
@@ -131,7 +131,7 @@ def test_check_field_operands(stub_coordinates, subtests):
         raise exc
 
     f3 = Field(
-        name=uuid4(),
+        name=str(uuid4()),
         data=data2.reshape(4, 3, 2),
         coordinates=replace(c, x1=c.x3, x3=c.x1),
     )
