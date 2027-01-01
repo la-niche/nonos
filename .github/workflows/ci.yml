@@ -82,7 +82,7 @@ jobs:
         - '3.12'
         - '3.13'
         - '3.14'
-        # - '3.15' # TODO: uncomment (blocked by librt)
+        - '3.15'
 
     runs-on: ubuntu-latest
     name: type-checking
